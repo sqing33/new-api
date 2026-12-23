@@ -646,6 +646,62 @@ func TestTokenAllowUserQuotaQueryOnCreateAndUpdate(t *testing.T) {
 	}
 }
 
+func TestTokenTagBindingOnCreateAndUpdate(t *testing.T) {
+	db := setupTokenControllerTestDB(t)
+	require.NoError(t, db.AutoMigrate(&model.TokenGroup{}))
+
+	body := map[string]any{
+		"name":              "tagged-token",
+		"expired_time":      -1,
+		"remain_quota":      0,
+		"unlimited_quota":   true,
+		"group":             "",
+		"token_group":       "  mac  ",
+		"cross_group_retry": false,
+	}
+	ctx, recorder := newAuthenticatedContext(t, http.MethodPost, "/api/token/", body, 1)
+	AddToken(ctx)
+	response := decodeAPIResponse(t, recorder)
+	require.True(t, response.Success, response.Message)
+
+	var created model.Token
+	require.NoError(t, db.Where("name = ?", "tagged-token").First(&created).Error)
+	assert.Equal(t, "mac", created.TokenGroup)
+	var group model.TokenGroup
+	require.NoError(t, db.Where("user_id = ? AND name = ?", 1, "mac").First(&group).Error)
+
+	body["id"] = created.Id
+	body["name"] = "tagged-token"
+	body["token_group"] = "game"
+	ctx, recorder = newAuthenticatedContext(t, http.MethodPut, "/api/token/", body, 1)
+	UpdateToken(ctx)
+	response = decodeAPIResponse(t, recorder)
+	require.True(t, response.Success, response.Message)
+	var updated model.Token
+	require.NoError(t, db.First(&updated, created.Id).Error)
+	assert.Equal(t, "game", updated.TokenGroup)
+	var gameGroup model.TokenGroup
+	require.NoError(t, db.Where("user_id = ? AND name = ?", 1, "game").First(&gameGroup).Error)
+
+	body["token_group"] = ""
+	ctx, recorder = newAuthenticatedContext(t, http.MethodPut, "/api/token/", body, 1)
+	UpdateToken(ctx)
+	require.True(t, decodeAPIResponse(t, recorder).Success)
+	var cleared model.Token
+	require.NoError(t, db.First(&cleared, created.Id).Error)
+	assert.Empty(t, cleared.TokenGroup)
+
+	tooLong := strings.Repeat("a", model.TokenGroupNameMaxLength+1)
+	body["token_group"] = tooLong
+	ctx, recorder = newAuthenticatedContext(t, http.MethodPut, "/api/token/", body, 1)
+	UpdateToken(ctx)
+	response = decodeAPIResponse(t, recorder)
+	assert.False(t, response.Success)
+	var rejected model.Token
+	require.NoError(t, db.First(&rejected, created.Id).Error)
+	assert.Empty(t, rejected.TokenGroup)
+}
+
 func TestGetTokenUsageFollowsTheUserQuotaSwitchAndIPWhitelist(t *testing.T) {
 	for _, tc := range []struct {
 		name          string
