@@ -36,6 +36,9 @@ jobs:
         with:
           node-version: '22'
 
+      - name: Enable Corepack
+        run: corepack enable
+
       - name: Setup Go
         uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6.5.0
         with:
@@ -83,18 +86,18 @@ jobs:
               VERSION="$VERSION$REST"
             fi
           fi
-          npm version $VERSION --no-git-tag-version --allow-same-version
+          pnpm version $VERSION --no-git-tag-version --allow-same-version --no-git-checks
 
       - name: Install Electron dependencies
         run: |
           cd electron
-          npm install
+          pnpm install --frozen-lockfile
 
       # - name: Build Electron app (macOS)
       #   if: runner.os == 'macOS'
       #   run: |
       #     cd electron
-      #     npm run build:mac
+      #     pnpm run build:mac
       #   env:
       #     CSC_IDENTITY_AUTO_DISCOVERY: false  # Skip code signing
 
@@ -102,7 +105,7 @@ jobs:
         if: runner.os == 'Windows'
         run: |
           cd electron
-          npm run build:win
+          pnpm run build:win
 
       # - name: Upload artifacts (macOS)
       #   if: runner.os == 'macOS'

@@ -19,7 +19,7 @@ TODO
 ### 2. Electron Dependencies
 ```bash
 cd electron
-npm install
+pnpm install
 ```
 
 ## Development
@@ -33,7 +33,7 @@ go run main.go
 make dev-web
 
 # electron/
-npm run dev-app
+pnpm run dev-app
 ```
 
 This will:
@@ -51,12 +51,12 @@ This will:
 ./build.sh
 
 # Or package an existing binary for the current platform
-npm run build
+pnpm run build
 
 # Platform-specific builds
-npm run build:mac    # Creates .dmg and .zip
-npm run build:win    # Creates .exe installer
-npm run build:linux  # Creates .AppImage and .deb
+pnpm run build:mac    # Creates .dmg and .zip
+pnpm run build:win    # Creates .exe installer
+pnpm run build:linux  # Creates .AppImage and .deb
 ```
 
 ### Build Output

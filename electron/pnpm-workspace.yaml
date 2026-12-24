@@ -1,0 +1,10 @@
+# pnpm 12 reads installation settings from pnpm-workspace.yaml instead of
+# package.json's pnpm field. Mirror package.json's npm "overrides" here so the
+# resolved dependency versions stay identical to the previous package-lock.json.
+overrides:
+  "@electron/asar": "4.3.4"
+  glob: "15.0.3"
+  "minimatch@>=7": "11.0.13"
+  tar: "8.1.8"
+allowBuilds:
+  electron-winstaller: true

@@ -2,6 +2,10 @@
 
 DO NOT send optional commentary
 
+## 包管理器
+
+- `web/` 和 `web/classic/` 必须用 bun；`electron/` 和其他 Node 包用 pnpm。不要用 npm 或 yarn，也不要新增 `package-lock.json` 或 `yarn.lock`。
+
 ## 合并上游改动
 
 上游迭代很快，且本二开带有自己的提交，所以默认不做整体合并。
@@ -37,7 +41,6 @@ This is an AI API gateway/proxy built with Go. It aggregates 40+ upstream AI pro
 - **Cache**: Redis (go-redis) + in-memory cache
 - **Auth**: Browser sessions, API tokens and personal access tokens, JWT, WebAuthn/Passkeys, TOTP, OAuth/OIDC; Casbin authorization in `service/authz/`
 - **Extensions**: JavaScript task plugins executed by Sobek; Electron desktop wrapper
-- **Frontend package manager**: Bun (preferred over npm/yarn/pnpm)
 
 ## Architecture
 
