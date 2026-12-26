@@ -716,7 +716,7 @@ func TestClaudeThinkingTokensMapToOpenAIReasoningTokens(t *testing.T) {
 }
 
 // TestHandleStartedStreamErrorKeepsSingleStream 保留本地回归：流开始输出后
-// 不再切换渠道重试；对应上游 Stream.Finish 的 started/hasOutput 语义。
+// 不再切换渠道重试；对应上游 Stream.Finish 的 started/sentOutput 语义。
 func TestHandleStartedStreamErrorKeepsSingleStream(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 
@@ -750,7 +750,7 @@ func TestHandleStartedStreamErrorKeepsSingleStream(t *testing.T) {
 		info := &relaycommon.RelayInfo{RelayFormat: types.RelayFormatOpenAI, ChannelMeta: &relaycommon.ChannelMeta{UpstreamModelName: "claude-test"}, StreamStatus: relaycommon.NewStreamStatus()}
 		state := NewStream(c, info)
 		state.started = true
-		state.hasOutput = true
+		state.sentOutput = true
 		state.ResponseText.WriteString("partial answer")
 		streamErr := types.NewError(errors.New("overloaded_error"), types.ErrorCodeBadResponseStatusCode)
 
@@ -761,4 +761,3 @@ func TestHandleStartedStreamErrorKeepsSingleStream(t *testing.T) {
 		assert.True(t, info.StreamStatus.ResponseFailed())
 	})
 }
-
