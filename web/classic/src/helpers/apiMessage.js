@@ -78,6 +78,10 @@ const API_MESSAGE_ZH = {
   'Top-up quota must be greater than 0': '充值额度必须大于 0',
   'Invalid top-up amount': '充值数量无效',
   'Failed to get the user group': '获取用户分组失败',
+  'Payment success redirect URL is not in the trusted domain list':
+    '支付成功重定向URL不在可信任域名列表中',
+  'Payment cancel redirect URL is not in the trusted domain list':
+    '支付取消重定向URL不在可信任域名列表中',
   'Payment amount is too low': '支付金额过低',
   'Waffo payment is not enabled': 'Waffo 支付未启用',
   'Unsupported payment method': '不支持的支付方式',
