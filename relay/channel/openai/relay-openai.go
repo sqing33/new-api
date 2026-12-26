@@ -422,7 +422,7 @@ func OpenaiHandler(c *gin.Context, info *relaycommon.RelayInfo, resp *http.Respo
 	// 把空成功转换成可重试错误，避免空回复被计费。
 	// Embeddings/rerank 的响应没有 choices，payload 在 data 里，不能套用这条判定。
 	if info.RelayMode != relayconstant.RelayModeEmbeddings && info.RelayMode != relayconstant.RelayModeRerank &&
-		simpleResponse.Usage.CompletionTokens == 0 && !hasNonEmptyChoiceOutput(simpleResponse.Choices) {
+		!service.UsageHasOutputTokens(&simpleResponse.Usage) && !hasNonEmptyChoiceOutput(simpleResponse.Choices) && !chatHasOutput(responseBody) {
 		logger.LogError(c, fmt.Sprintf("upstream returned 200 but the response had no output content, choices=%d", len(simpleResponse.Choices)))
 		return nil, types.NewErrorWithStatusCode(
 			fmt.Errorf("upstream returned 200 but the response had no output content"),

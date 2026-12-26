@@ -1289,6 +1289,7 @@ func TestNonStreamEmptyFailureBilling(t *testing.T) {
 		upstreamStatus  int
 		disabled, fixed bool
 		audio           bool
+		guardBlocked    bool
 		wantQuota       int
 	}{
 		{name: "http failure", client: types.RelayFormatOpenAIResponses, upstream: responses, upstreamStatus: http.StatusServiceUnavailable, body: `{"error":{"type":"server_error","message":"unavailable"}}`, fixed: true},
@@ -1304,16 +1305,16 @@ func TestNonStreamEmptyFailureBilling(t *testing.T) {
 		{name: "forwarded responses text", client: types.RelayFormatOpenAIResponses, upstream: responses, body: `{"status":"completed","output":[{"type":"message","content":[{"type":"output_text","text":"hello world"}]}],"usage":{"input_tokens":1000,` + forwarded + `}}`, wantQuota: 1020},
 		{name: "forwarded chat text", client: types.RelayFormatOpenAI, upstream: chat, body: `{"choices":[{"message":{"content":"hello world"},"finish_reason":"stop"}],"usage":{"prompt_tokens":1000,` + forwarded + `}}`, wantQuota: 1020},
 		{name: "forwarded claude text", client: types.RelayFormatClaude, upstream: claude, body: `{"type":"message","content":[{"type":"text","text":"hello world"}],"stop_reason":"end_turn","usage":{"input_tokens":1000,` + forwarded + `}}`, wantQuota: 1020},
-		{name: "forwarded empty failure", client: types.RelayFormatOpenAI, upstream: chat, body: `{"choices":[],"usage":{"prompt_tokens":1000,` + forwarded + `}}`},
+		{name: "forwarded empty failure", client: types.RelayFormatOpenAI, upstream: chat, body: `{"choices":[],"usage":{"prompt_tokens":1000,` + forwarded + `}}`, guardBlocked: true},
 		{name: "responses reasoning", client: types.RelayFormatOpenAIResponses, upstream: responses, body: `{"status":"incomplete","output":[],"usage":{"input_tokens":1000,"output_tokens_details":{"reasoning_tokens":5}}}`, wantQuota: 1000},
-		{name: "chat error", client: types.RelayFormatOpenAI, upstream: chat, body: `{"choices":[{"message":{"content":null},"finish_reason":"error"}],` + chatUsage + `}`},
-		{name: "chat empty text part", client: types.RelayFormatOpenAI, upstream: chat, body: `{"choices":[{"message":{"content":[{"type":"text","text":""}]},"finish_reason":"error"}],` + chatUsage + `}`},
+		{name: "chat error", client: types.RelayFormatOpenAI, upstream: chat, body: `{"choices":[{"message":{"content":null},"finish_reason":"error"}],` + chatUsage + `}`, guardBlocked: true},
+		{name: "chat empty text part", client: types.RelayFormatOpenAI, upstream: chat, body: `{"choices":[{"message":{"content":[{"type":"text","text":""}]},"finish_reason":"error"}],` + chatUsage + `}`, guardBlocked: true},
 		{name: "chat delivered text part", client: types.RelayFormatOpenAI, upstream: chat, body: `{"choices":[{"message":{"content":[{"type":"text","text":"ok"}]},"finish_reason":"error"}],` + chatUsage + `}`, wantQuota: 1000},
-		{name: "chat no choices", client: types.RelayFormatOpenAI, upstream: chat, body: `{"choices":[],` + chatUsage + `}`},
-		{name: "chat audio input only", client: types.RelayFormatOpenAI, upstream: chat, body: `{"choices":[],"usage":{"prompt_tokens":1000,"prompt_tokens_details":{"audio_tokens":50},"total_tokens":1000}}`, audio: true, fixed: true},
+		{name: "chat no choices", client: types.RelayFormatOpenAI, upstream: chat, body: `{"choices":[],` + chatUsage + `}`, guardBlocked: true},
+		{name: "chat audio input only", client: types.RelayFormatOpenAI, upstream: chat, body: `{"choices":[],"usage":{"prompt_tokens":1000,"prompt_tokens_details":{"audio_tokens":50},"total_tokens":1000}}`, audio: true, fixed: true, guardBlocked: true},
 		{name: "chat audio output details", client: types.RelayFormatOpenAI, upstream: chat, body: `{"choices":[],"usage":{"prompt_tokens":1000,"completion_tokens_details":{"audio_tokens":50},"total_tokens":1050}}`, audio: true, fixed: true, wantQuota: 1000},
 		{name: "chat partial audio", client: types.RelayFormatOpenAI, upstream: chat, body: `{"choices":[{"message":{"audio":{"data":"YQ=="}},"finish_reason":"error"}],` + chatUsage + `}`, wantQuota: 1000},
-		{name: "chat stopped", client: types.RelayFormatOpenAI, upstream: chat, body: `{"choices":[{"message":{"content":""},"finish_reason":"stop"}],` + chatUsage + `}`, wantQuota: 1000},
+		{name: "chat stopped", client: types.RelayFormatOpenAI, upstream: chat, body: `{"choices":[{"message":{"content":""},"finish_reason":"stop"}],` + chatUsage + `}`, guardBlocked: true},
 		{name: "chat tool", client: types.RelayFormatOpenAI, upstream: chat, body: `{"choices":[{"message":{"tool_calls":[{"type":"function","function":{"name":"lookup","arguments":"{}"}}]},"finish_reason":"error"}],` + chatUsage + `}`, wantQuota: 1000},
 		{name: "claude no content", client: types.RelayFormatClaude, upstream: claude, body: `{"type":"message","content":[],"stop_reason":null,` + usage + `}`},
 		{name: "claude error", client: types.RelayFormatClaude, upstream: claude, body: `{"type":"error","error":{"message":"failed"},` + usage + `}`},
@@ -1371,6 +1372,14 @@ func TestNonStreamEmptyFailureBilling(t *testing.T) {
 				common.RetryTimes = 0
 			}
 			recorder := fixture.relayText(t, tc.client, false)
+			if tc.guardBlocked {
+				// 本地保留的「上游 200 但无任何输出 → 503 可重试」保护先拦截：
+				// RetryTimes=2 时共 3 次尝试，不写消费日志、不扣费。
+				assert.Equal(t, int32(3), attempts.Load())
+				assertResponsesWSAccounting(t, fixture, nil)
+				assert.Equal(t, http.StatusServiceUnavailable, recorder.Code)
+				return
+			}
 			assert.Equal(t, int32(1), attempts.Load())
 			if tc.upstreamStatus != 0 || tc.body == "" {
 				assertResponsesWSAccounting(t, fixture, nil)
