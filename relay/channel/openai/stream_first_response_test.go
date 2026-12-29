@@ -301,6 +301,15 @@ func TestOaiStreamHandlerClaudeFinalizesOnlyCleanOutput(t *testing.T) {
 			info.RelayFormat = types.RelayFormatClaude
 			info.SetEstimatePromptTokens(11)
 			_, apiErr := OaiStreamHandler(c, info, resp)
+			if tc.name == "empty" {
+				// fork 的空响应守卫（relay-openai.go）把无输出的 200 流转成 503 bad_response。
+				require.NotNil(t, apiErr)
+				assert.Equal(t, http.StatusServiceUnavailable, apiErr.StatusCode)
+				assert.Equal(t, types.ErrorCodeBadResponse, apiErr.GetErrorCode())
+				assert.Contains(t, apiErr.Error(), "upstream returned 200 but the stream had no output content")
+				assert.NotContains(t, recorder.Body.String(), "event: message_start\n")
+				return
+			}
 			require.Nil(t, apiErr)
 			got := recorder.Body.String()
 			assert.Equal(t, tc.wantError, strings.Contains(got, "event: error\n"))
