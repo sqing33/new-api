@@ -5,6 +5,7 @@ COPY web/classic/package.json .
 COPY web/classic/bun.lock .
 RUN bun install
 COPY ./web/classic .
+COPY ./pkg/billingexpr/holiday-cn.json /build/pkg/billingexpr/holiday-cn.json
 COPY ./VERSION .
 RUN VITE_REACT_APP_VERSION=$(cat VERSION) bun run build
 
