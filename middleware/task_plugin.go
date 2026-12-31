@@ -593,7 +593,7 @@ func RouteTaskPluginEndpoint() gin.HandlerFunc {
 			pinEndpoint(c)
 			return
 		}
-		endpoint, found := lookupTaskPluginEndpoint(generation, c.Request.Method, c.Request.URL.Path, request.Model)
+		endpoint, found := LookupTaskPluginEndpoint(generation, c.Request.Method, c.Request.URL.Path, request.Model)
 		if !found {
 			c.Set(contextKeyTaskPluginEndpointModel, *request)
 			c.Next()
@@ -636,7 +636,7 @@ func RouteTaskPluginEndpoint() gin.HandlerFunc {
 	}
 }
 
-func lookupTaskPluginEndpoint(generation *pluginruntime.RoutingGeneration, method, path, modelName string) (pluginruntime.PinnedEndpoint, bool) {
+func LookupTaskPluginEndpoint(generation *pluginruntime.RoutingGeneration, method, path, modelName string) (pluginruntime.PinnedEndpoint, bool) {
 	lookupModel, pinModel, mappedModel := modelName, modelName, ""
 	if declared, ok := generation.CanonicalModel(modelName); ok {
 		lookupModel, pinModel = declared, declared
@@ -688,7 +688,7 @@ func PinTaskPluginEndpoint() gin.HandlerFunc {
 			c.Next()
 			return
 		}
-		pinnedEndpoint, found := lookupTaskPluginEndpoint(generation, c.Request.Method, c.Request.URL.Path, claimedModel)
+		pinnedEndpoint, found := LookupTaskPluginEndpoint(generation, c.Request.Method, c.Request.URL.Path, claimedModel)
 		if !found && setting.ImageModelSupportsVideo(claimedModel) {
 			// Administrator configuration admitted this model without any plugin
 			// declaring it, so the driving plugin is inferred from the channel
